@@ -5,6 +5,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .decorators import role_required
@@ -46,7 +47,11 @@ def login_view(request):
                 user.save(update_fields=["failed_login_count", "locked_until"])
                 login(request, user)
                 messages.success(request, f"Welcome back, {user.full_name}!")
-                return redirect(request.GET.get("next") or "accounts:dashboard")
+                next_url = request.GET.get("next", "")
+                if next_url and url_has_allowed_host_and_scheme(
+                        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                    return redirect(next_url)
+                return redirect("accounts:dashboard")
             if account:
                 account.failed_login_count += 1
                 if account.failed_login_count >= MAX_FAILS:

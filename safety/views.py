@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -31,11 +32,12 @@ def child_list(request):
 def child_create(request):
     form = ChildForm(request.POST or None, guardian=request.user)
     if request.method == "POST" and form.is_valid():
-        child = form.save(commit=False)
-        child.created_by = request.user
-        child.save()
-        ChildAccess.objects.create(child=child, user=request.user, access_role="GUARDIAN",
-                                   relationship="Guardian", assigned_by=request.user)
+        with transaction.atomic():
+            child = form.save(commit=False)
+            child.created_by = request.user
+            child.save()
+            ChildAccess.objects.create(child=child, user=request.user, access_role="GUARDIAN",
+                                       relationship="Guardian", assigned_by=request.user)
         messages.success(request, f"{child.first_name} was added.")
         return redirect("safety:child_detail", child.pk)
     return render(request, "safety/form.html", {"form": form, "title": "Add Child"})
@@ -47,7 +49,7 @@ def child_detail(request, child_id):
     return render(request, "safety/child_detail.html", {
         "child": child,
         "zones": child.zones.all(),
-        "caregivers": child.access.filter(access_role="CAREGIVER", status="ACTIVE"),
+        "caregivers": child.access.filter(access_role="CAREGIVER", status="ACTIVE").select_related("user"),
     })
 
 
