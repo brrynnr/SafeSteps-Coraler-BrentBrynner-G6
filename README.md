@@ -20,3 +20,6 @@ Django 6, PostgreSQL (Supabase), Bootstrap 5.
 
 ## Branches
 `main` (stable), `develop` (integration), `feature/child-and-zones`, `feature/checkin-checkout`.
+
+## Running the tests
+`python manage.py test`
